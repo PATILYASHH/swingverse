@@ -4,7 +4,7 @@
 // result is a handful of geometries, so a tile is three draws however many
 // buildings it holds.
 import {BufferAttribute,BufferGeometry,DataUtils,Float16BufferAttribute,ShapeUtils,Vector2} from 'three'
-import {area,grain,offset,reverse} from './polygon.js'
+import {area,grain,inside,offset,reverse} from './polygon.js'
 import {cover} from './cover.js'
 import {PARTY,TILE} from './format.js'
 import {style,random,dye} from './style.js'
@@ -22,6 +22,12 @@ import {buildWater} from './water/walk.js'
 import {blockEngine,sheetLayer} from './facade/blocks.js'
 import {REACH,LOW} from './facade/kit.js'
 import {kerbDistance} from './dress/facades.js'
+import {lay as layStair,site as stairSite,length as stairLength} from './stairs.js'
+
+// Outside stairs to the roofs: in the game's page (and its workers), where
+// there is no rope to reach a roof by; the tools and tests keep the city as
+// it was unless ISLAND_STAIRS is set.
+const STAIRS = typeof location !== 'undefined' || typeof process !== 'undefined' && !!process.env?.ISLAND_STAIRS
 
 // Whether a face at x, z looking out along nx, nz fronts one of the
 // tile's streets (for buildings outside the plan's traced blocks), or
@@ -324,7 +330,7 @@ export class Shell {
 const scratch = {grow() {},points() { return 0 },tri() {}}
 
 // One building into the layers; its collision shapes into shapes.
-function building(L,shapes,b,band,city,engine) {
+function building(L,shapes,b,band,city,engine,stairs = null) {
   const st = style(b,band)
   const rnd = st.rnd
   const rings = b.rings, edges = b.edges
@@ -387,6 +393,17 @@ function building(L,shapes,b,band,city,engine) {
     }
   }
   if (dresses) engine.addRoof(b,st,band,tiers,penthouse)
+  // A stair up the outside to the first roof, for a building of two
+  // storeys or more that has a side free for it.
+  const climb = tiers[0].top-STREET
+  if (stairs && b.family !== SMALL && climb >= 5.5 && climb <= 45 && f0.fill > .8 && stairs.room(rings[0])) {
+    const need = stairLength(climb)
+    const spot = stairSite(f0,rings,need,stairs.clear,stairs.kerb)
+    if (spot) {
+      const made = layStair({layer:L.solid,shade:L.shade,shapes,box},spot.at,spot.e,spot.n,STREET,tiers[0].top)
+      stairs.taken.push({...spot,length:made.total,width:made.wide})
+    }
+  }
   // A pavement around the footprint.
   if (b.family !== SMALL || b.height > 3) {
     const kerb = offset(rings[0],PAVEMENT,1.6)
@@ -399,6 +416,45 @@ export function bandAt(bands,x) {
   let k = 0
   for (let i = 1; i < bands.length; i++) if (x >= bands[i].from) k = i
   return k
+}
+
+// What a tile's stairs need to know of it: whether a point is clear of
+// every footprint but the building's own, of the stairs already laid and
+// of the roadway, and within the tile (a neighbour's footprints are not
+// known here).
+const SPACING = 30
+function stairsOn(t) {
+  const boxes = []
+  for (let b = 0; b < t.count; b++) {
+    const r = t.rings[b][0]
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
+    for (let k = 0; k < r.length; k += 2) { x0 = Math.min(x0,r[k]); x1 = Math.max(x1,r[k]); z0 = Math.min(z0,r[k+1]); z1 = Math.max(z1,r[k+1]) }
+    boxes.push([x0-.1,z0-.1,x1+.1,z1+.1])
+  }
+  const streets = t.streets ?? []
+  const X0 = t.i*TILE+1, Z0 = t.j*TILE+1, X1 = (t.i+1)*TILE-1, Z1 = (t.j+1)*TILE-1
+  const out = {self:-1,taken:[],kerb:(x,z) => kerbDistance(streets,x,z)}
+  // A stair every SPACING metres or so is enough to reach the roofs, and
+  // roof to roof the rest is jumping.
+  out.room = ring => {
+    let x = 0, z = 0
+    for (let k = 0; k < ring.length; k += 2) { x += ring[k]; z += ring[k+1] }
+    x /= ring.length/2; z /= ring.length/2
+    return out.taken.every(s => Math.hypot(s.at.x-x,s.at.z-z) > SPACING)
+  }
+  out.clear = (x,z) => {
+    if (x < X0 || x > X1 || z < Z0 || z > Z1) return false
+    for (let b = 0; b < t.count; b++) {
+      const q = boxes[b]
+      if (b !== out.self && x >= q[0] && x <= q[2] && z >= q[1] && z <= q[3] && inside(t.rings[b],x,z)) return false
+    }
+    for (const s of out.taken) {
+      const dx = x-s.at.x, dz = z-s.at.z, a = dx*s.e[0]+dz*s.e[1], o = dx*s.n[0]+dz*s.n[1]
+      if (a > -1.5 && a < s.length+1.5 && o > -.5 && o < s.width+1) return false
+    }
+    return !streets.length || kerbDistance(streets,x,z) > .3
+  }
+  return out
 }
 
 // parks: rings of the parks touching the tile, for the dressers.
@@ -428,11 +484,13 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
   const at = b => heightAt(t.height[b]/10,t.rings[b][0][0],t.rings[b][0][1],t.id[b])
   const cover = city ? covers(t,at) : []
   const gap = city ? gaps(t) : []
+  const stairs = STAIRS && !added ? stairsOn(t) : null
   for (let b = 0; b < t.count; b++) {
     if (skip?.(t.bin[b],t.rings[b][0])) continue
+    if (stairs) stairs.self = b
     const record = {covers:cover[b],gaps:gap[b],id:t.id[b],height:at(b),real:t.height[b]/10,floors:t.floors[b],year:t.year[b],family:t.family[b],landuse:t.landuse?.[b] ?? 0,
       cls:t.cls[b],area:Math.abs(area(t.rings[b][0])),rings:t.rings[b],edges:t.edges[b],flags:t.flags[b]}
-    building(L,shapes,record,band,city,engine)
+    building(L,shapes,record,band,city,engine,stairs)
   }
   // The engine's blocks, drawn once all the tile's buildings are in.
   const made = engine ? engine.finish({decks:L.decks,solid:L.solid,layers:engineLayers}) : {solids:[],lights:[],contacts:[],markers:[]}
@@ -484,7 +542,9 @@ export function buildTile(t,bands,{parks = [],low = false,plain = false,detail =
   paveMedian(L.solid,medianPieces(t),STREET)
   // Collision shapes as a flat array: x,y,z,w,h,d,yaw,r.
   const solid = new Float32Array(8*(shapes.length+colliders.length))
-  shapes.forEach((s,k) => solid.set([s.x,s.y,s.z,s.w,s.h,s.d,s.yaw,s.r || 0],8*k))
+  // A ramp (a stair's flight) keeps its slope where a round shape keeps
+  // its radius, as a negative number (index.js admit).
+  shapes.forEach((s,k) => solid.set([s.x,s.y,s.z,s.w,s.h,s.d,s.yaw,s.slope ? -s.slope : s.r || 0],8*k))
   colliders.forEach((c,k) => solid.set([c[0],c[1],c[2],c[3],c[4],c[5],c[6] || 0,c[7] || 0],8*(shapes.length+k)))
   // Who made each shape, for checks and the collision overlay: 1 the
   // buildings, 2 the facades, 3 the street and roof dressing.
