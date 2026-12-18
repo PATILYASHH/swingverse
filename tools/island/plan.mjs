@@ -66,7 +66,10 @@ import {PIERS} from '../../src/island/water/piers-data.js'
 import {phase} from '../../src/world/street/fleet.js'
 
 export const PLAN_VERSION = 3
-const root = fileURLToPath(new URL('../../data/island/',import.meta.url))
+const at = process.argv.indexOf('--dir')
+const root = at > 0 ? process.argv[at+1].replace(/\/?$/,'/') : fileURLToPath(new URL('../../data/island/',import.meta.url))
+// An extract (tools/island/osm.mjs) brings its own shoreline and no piers.
+const own = dir => { try { return JSON.parse(readFileSync(dir+'shore.json','utf8')).ring } catch (e) { if (e.code === 'ENOENT') return null; throw e } }
 const round = v => Math.round(v*100)/100
 
 // Lanes each way for a carriageway of a width: room for a parked car at
@@ -204,8 +207,8 @@ export function plan(dir = root) {
     streets:{fields:['a','b','width','class','lanesAB','lanesBA','oneway','yaw','frontLeft','frontRight','points','band','name','dataLanes'],rows:streets},
     junctions:{fields:['x','z','phaseX','phaseZ','streets','yaws','outline'],rows:junctions(nodes,streets)},
     blocks:{fields:['outline','faces'],faceFields:['x','z','yaw','length','face','street'],rows:blocks(nodes,streets)},
-    shore:{fields:['x0','z0','x1','z1'],rows:shore()},
-    piers:{fields:['x','z','length','width','yaw','built'],rows:PIERS.map(p => [p[0],p[1],p[2],p[3],round(p[4]/100),p[5]])},
+    shore:{fields:['x0','z0','x1','z1'],rows:shore(dir)},
+    piers:{fields:['x','z','length','width','yaw','built'],rows:(own(dir) ? [] : PIERS).map(p => [p[0],p[1],p[2],p[3],round(p[4]/100),p[5]])},
     parks:{fields:['name','x0','z0','x1','z1'],rows:parks().list.map(p => [p.name,...p.box.map(round)])},
     zones:{fields:['name','ring','cars','taxis','parked','people','phone'],rows:zones(dir)}}
 }
@@ -483,9 +486,9 @@ function zones(dir) {
   catch (e) { if (e.code === 'ENOENT') return []; throw e }
 }
 
-function shore() {
-  const rows = []
-  for (let i = 0; i+3 < SHORE.length; i += 2) rows.push([SHORE[i],SHORE[i+1],SHORE[i+2],SHORE[i+3]].map(round))
+function shore(dir = root) {
+  const rows = [], ring = own(dir) ?? SHORE
+  for (let i = 0; i+3 < ring.length; i += 2) rows.push([ring[i],ring[i+1],ring[i+2],ring[i+3]].map(round))
   return rows
 }
 

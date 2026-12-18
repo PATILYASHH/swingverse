@@ -27,4 +27,7 @@
 // loaded by the base worker too (only id, contains and holes are read there): no page globals at its top level. api as for landmarks.
 import {ground as parks} from '../park/ground.js'
 
-export const grounds = [parks]
+import {mumbai} from '../../map.js'
+
+// Mumbai's parks are the data's flat lawns.
+export const grounds = mumbai ? [] : [parks]

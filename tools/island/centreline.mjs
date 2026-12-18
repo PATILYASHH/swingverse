@@ -13,7 +13,7 @@
 // none), the data's lanes in all, width in metres, points in decimetres,
 // and its kind (1 a street, 2 a highway, as the tiles carry them).
 import {readFileSync,writeFileSync} from 'node:fs'
-import {join,resolve} from 'node:path'
+import {join,resolve,dirname} from 'node:path'
 import {frame} from './project.mjs'
 import {simplify,clean} from '../../src/island/polygon.js'
 
@@ -25,7 +25,8 @@ if (!root || process.argv.includes('--help')) {
 }
 const outArg = process.argv.indexOf('--out')
 const out = resolve(outArg > 0 ? process.argv[outArg+1] : 'data/island/centreline.json')
-const index = JSON.parse(readFileSync(new URL('../../data/island/index.json',import.meta.url),'utf8'))
+// The index beside the output (data/island/index.json for New York).
+const index = JSON.parse(readFileSync(join(dirname(out),'index.json'),'utf8'))
 const f = index.frame
 const project = frame(f.origin[0],f.origin[1],f.bearing*Math.PI/180,f.shift)
 const FT = .3048

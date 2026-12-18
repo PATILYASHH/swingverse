@@ -2,7 +2,9 @@
 // barriers down both sides. Its traffic is the city's fleet (traffic/).
 import {HIGHWAY} from './streets.js'
 
-const riverside = (x,z) => x > 3000 && x < 9800 && z < -1820 && z > -2100
+import {mumbai} from '../../map.js'
+
+const riverside = (x,z) => !mumbai && x > 3000 && x < 9800 && z < -1820 && z > -2100
 
 export function dressHighway(streets,band,y,rnd,out,shapes) {
   for (const s of streets) {

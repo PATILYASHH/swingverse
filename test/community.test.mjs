@@ -16,6 +16,7 @@ import {edgesOf} from '../src/game/courses/place.js'
 import {DAILY,NAME,routeOf} from '../src/game/courses/net.js'
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
+import * as bombay from '../src/game/routes/mumbai.js'
 import {database} from './d1.mjs'
 
 const origin='https://example.com'
@@ -119,7 +120,8 @@ test('a course goes on the list with its maker\'s run, named, and the same cours
   assert.deepEqual(data.courses,[{...course,best:run.splits.at(-1)}])
   // Each city's own course comes first, under the city's name in the game.
   assert.deepEqual(data.mains,[{city:'sunset',route:loop.version,title:loop.title,finished:0,best:null},
-    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null}])
+    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null},
+    {city:'mumbai',route:bombay.version,title:bombay.title,finished:0,best:null}])
   assert.equal(JSON.stringify(data).includes(await digest(a)),false)
   // One list for everyone: a city or anything else asked for is no part of it.
   assert.equal((await call('/courses/list?city=manhattan')).status,200)
@@ -367,7 +369,7 @@ test('the city\'s own count rises once for each browser\'s first finish on show,
   assert.equal((await run(c,'Lark',loop.version,loop.fastest,time)).status,200)
   assert.equal(stat(),2)
   // Manhattan's count is its own.
-  assert.deepEqual((await list()).data.mains.map(m=>[m.route,m.finished]),[[loop.version,2],[island.version,0]])
+  assert.deepEqual((await list()).data.mains.map(m=>[m.route,m.finished]),[[loop.version,2],[island.version,0],[bombay.version,0]])
 })
 
 test('a change of name on the board shows on the courses its player published',async()=>{
@@ -398,7 +400,8 @@ test('without a database the list and publishing answer 204',async()=>{
   const {db}=database(':memory:',['play','race'])
   const r=await community(new Request(origin+'/courses/list'),{PLAY:db},noon)
   assert.deepEqual(await r.json(),{mains:[{city:'sunset',route:loop.version,title:loop.title,finished:0,best:null},
-    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null}],courses:[]})
+    {city:'manhattan',route:island.version,title:island.title,finished:0,best:null},
+    {city:'mumbai',route:bombay.version,title:bombay.title,finished:0,best:null}],courses:[]})
 })
 
 test('an attempt at a published course is recorded as the city\'s are, under its key',async()=>{

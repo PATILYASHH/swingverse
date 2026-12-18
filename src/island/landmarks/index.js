@@ -59,4 +59,7 @@ import {entries as downtown} from './down.js'
 import {entry as lawns} from '../park/lifted.js'
 import {entry as viaductMedian} from '../anchors/median.js'
 
-export const landmarks = [...midtown,...downtown,lawns,viaductMedian]
+import {mumbai} from '../../map.js'
+
+// Mumbai has none of Manhattan's hand-built landmarks yet.
+export const landmarks = mumbai ? [] : [...midtown,...downtown,lawns,viaductMedian]

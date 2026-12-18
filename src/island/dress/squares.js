@@ -9,7 +9,9 @@ import {treeTone} from './trees.js'
 // Each square: its outline [x,z,...] (for the tiles to share it out) and
 // what stands on it, placed by hand. lamps, trees, benches, planters,
 // carts: [x,z,yaw]; cafes: [x,z]; bollards: [x,z]; walks: [x0,z0,x1,z1,people].
-export const SQUARES = [
+import {mumbai} from '../../map.js'
+
+const NEW_YORK = [
   {name:'Flatiron plaza',
     ring:[-819,92,-819,119.8,-773,106.8,-761,103,-750,95.5,-749,92],
     lamps:[[-815,95,0],[-815,117,0],[-795,95,0],[-790,111.5,0],[-768,95,0],[-765,103.5,0]],
@@ -28,6 +30,9 @@ export const SQUARES = [
     bollards:[[-714.5,76.5],[-714,73],[-713.2,69]],
     walks:[[-713,72,-674,72,4],[-674,46,-708,59,3]]}
 ]
+
+// Mumbai has no hand-placed squares yet.
+export const SQUARES = mumbai ? [] : NEW_YORK
 
 const frac = v => v-Math.floor(v)
 // The paving's rise over the road (landmarks/paving.js).

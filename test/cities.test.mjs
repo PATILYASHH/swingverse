@@ -59,7 +59,8 @@ test('cities: only a capture build picks a city from the address',()=>{
 })
 
 test('cities: names, in sentence case, and a reload with no city in the address',()=>{
-  assert.deepEqual(map.cities.map(c=>c.label),['Manhattan','Sunset City'])
+  assert.deepEqual(map.cities.map(c=>c.label),['Mumbai','Manhattan','Sunset City'])
+  assert.equal(map.cityName('mumbai'),'Mumbai')
   assert.equal(map.cityName('sunset'),'Sunset City')
   assert.equal(map.cityName('manhattan'),'Manhattan')
   assert.equal(map.cityAddress('sunset','https://example.com/?ref=1&map=manhattan#x'),'https://example.com/?ref=1#x')

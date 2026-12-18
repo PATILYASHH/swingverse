@@ -13,7 +13,8 @@ import {zoneAt} from '../plan.js'
 // downtown first): the middle of town busiest, as in the city's quarter.
 const SPACING = [15,20,19,18,14,22,25,30]
 // The theatre blocks round Broadway and Seventh, 42nd to 50th Street.
-const theatre = (x,z) => x > 640 && x < 1300 && z > -620 && z < -250
+import {mumbai} from '../../map.js'
+const theatre = (x,z) => !mumbai && x > 640 && x < 1300 && z > -620 && z < -250
 // Who walks where: the city's quarter's casts downtown, midtown, uptown.
 const CASTS = [
   [0,1,2,3,5,6,7,9,10,11,13,17,18,21,23,24,25,28,31,31,33],

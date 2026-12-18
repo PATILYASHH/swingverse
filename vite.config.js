@@ -267,7 +267,10 @@ export default defineConfig(({command,mode})=>{
       // The island map's tiles, made by tools/island from open city data.
       name:'island',
       writeBundle({dir:out}){
-        if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')})
+        const keep={recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('shore.json')}
+        if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',keep)
+        // Mumbai's, from an OpenStreetMap extract (tools/island/osm.mjs).
+        if(existsSync('data/mumbai/index.json'))cpSync('data/mumbai',out+'/mumbai',keep)
       }
     },{
       name:'scene-blocks',
