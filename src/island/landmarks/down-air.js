@@ -11,7 +11,9 @@ import {WALL40,PINE70} from './down-crowns.js'
 // skyline behind the landmarks is a row of shapes, not a pale wall.
 export const FAR = .55
 
-export const CLEAR = [
+import {mumbai} from '../../map.js'
+
+const TOWERS = [
   {at:ONE_WTC.centre,r:46,keep:.8},
   {at:WOOLWORTH.centre,r:40,keep:.72},
   {at:WALL40.centre,r:42,keep:.72},
@@ -19,3 +21,5 @@ export const CLEAR = [
   // The rippled steel tower on Spruce Street.
   {at:[-4462.5,546.2],r:44,keep:.8}
 ]
+// Mumbai's towers are its data's, with no hand-built crowns.
+export const CLEAR = mumbai ? [] : TOWERS

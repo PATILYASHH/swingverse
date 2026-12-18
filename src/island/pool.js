@@ -1,7 +1,8 @@
+import {mapName} from '../map.js'
 // The island's workers: count of them, of which start begin at once (grow()
 // starts the rest), and the queue of jobs they take, the most pressing
 // (lowest priority) first. make: a new worker (tests hand in their own).
-export function pool(count,start = count,make = () => new Worker(new URL('./worker.js',import.meta.url),{type:'module'})) {
+export function pool(count,start = count,make = () => new Worker(new URL('./worker.js',import.meta.url),{type:'module',name:'city:'+mapName})) {
   const workers = [], queue = [], waiting = new Map()
   // Jobs asked ahead of the page (ahead()), by their message, until the
   // page asks for the same message (run()) and takes them over.

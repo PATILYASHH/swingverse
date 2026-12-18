@@ -12,3 +12,6 @@ out/
 # Python and OS clutter
 __pycache__/
 .DS_Store
+
+# Mumbai OpenStreetMap extract, converted (tools/island/mumbai.mjs).
+.mumbai/

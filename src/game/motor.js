@@ -11,6 +11,7 @@ import { zipline, ZIP } from './motion/zip.js'
 import { tether } from './motion/tether.js'
 import { stance } from './motion/stance.js'
 import { wallRun } from './motion/wallrun.js'
+import { mumbai } from '../map.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
@@ -37,6 +38,14 @@ const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 13, AIR_TURN = .8
 // The request stands for FLICK.wait seconds, or until a corner already in
 // sight arrives, and the view is carried round with the turn.
 const FLICK = {wait:.3, most:1.5, every:.05, settle:.6}
+// The game is parkour only: no rope, no corner whip, no air zip. The hero
+// is a trained runner, not a superhero, so the jump is lower than the
+// swinging game's and a hard landing at speed is rolled out. Node (the
+// tests and tools) keeps the rope, so the old swinging checks still run.
+// Change ROPE to bring the rope back for a test.
+const ROPE = typeof location === 'undefined' && !mumbai
+const LEAP = {run:17.4, jog:11, still:10.5, high:15, low:12.5}
+const ROLL_DROP = 16, ROLL_PACE = 5
 const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
 
 export function createMotor(ctx) {
@@ -70,7 +79,7 @@ export function createMotor(ctx) {
   let pushOff, shoulder, lastYaw, lastPitch, aiming, stepDown
   let blocked, apex, braced, heldDive, dropping, faceTime, lastFace
   let support, grace, buffer, leapTime, wallWait, lastJump, lastGrip, pushing, recast, toe
-  let line, tapped, eta, slide, landed, flicked, level, stalled
+  let line, tapped, eta, slide, landed, flicked, level, stalled, tuck = 0
   let flick, flickAge, flickTry, view, viewHold, settle, settleYaw, lastView, drift, coast, cling, snag, crest, shove
 
   // A move is the finer state within a mode: zip, point, launch, corner,
@@ -126,7 +135,7 @@ export function createMotor(ctx) {
     viewHold = lastView = null
     line = null
     eta = Infinity
-    slide = stalled = 0
+    slide = stalled = tuck = 0
     level = p.y
     zip.reset()
     corner.reset()
@@ -192,7 +201,8 @@ export function createMotor(ctx) {
     const x = support?.vx || 0, z = support?.vz || 0
     const speed = Math.hypot(v.x-x,v.z-z)
     const go = flat(intent) > .05
-    const kick = grip ? (run ? 25 : 19) : go ? (run ? 19 : 12.5) : speed
+    const kick = grip ? (run ? 25 : 19) : !ROPE ? (go ? (run ? LEAP.run : LEAP.jog) : speed) :
+      go ? (run ? 19 : 12.5) : speed
     if (grip || go) {
       const carry = Math.max(speed,kick)
       // During a quick touchdown, continue the arc through the next step.
@@ -204,7 +214,8 @@ export function createMotor(ctx) {
         v.z = z+heading.z*carry
       }
     }
-    const lift = grip ? (run ? 22 : 18) : go ? (run ? 24.5 : 21) : 18.5
+    const lift = grip ? (run ? 22 : 18) : !ROPE ? (go && run ? LEAP.high : go ? LEAP.low : LEAP.still) :
+      go ? (run ? 24.5 : 21) : 18.5
     takeOff(lift+(support?.s?.vy || 0))
   }
 
@@ -365,6 +376,11 @@ export function createMotor(ctx) {
     if (landed && !grip && !driver) {
       const spare = slide-wanted
       if (slide > ROLL && spare > 6) move('roll')
+      // A drop of a storey or more, taken on the move, is rolled out.
+      else if (!ROPE && action.impact > ROLL_DROP && slide > ROLL_PACE) {
+        move('roll')
+        tuck = ROLL_TIME
+      }
       else if (slide > SKID && spare > 5) move('skid')
     } else if (!action.move && action.mode === 'ground' && !driver && !grip && flat(intent) < .05 &&
         pace0 > SKID && !input.walk) {
@@ -372,8 +388,10 @@ export function createMotor(ctx) {
       move('skid')
     }
     landed = false
+    tuck = action.move === 'roll' ? tuck-dt : 0
     if (action.move === 'roll' || action.move === 'skid') {
-      if (grip || pace0-wanted < .6 || pace0 < 1) action.move = null
+      // A drop rolled out at a run lasts its full time, keeping the pace.
+      if (grip || (pace0-wanted < .6 || pace0 < 1) && tuck <= 0) action.move = null
       else skid(dt,rx,rz,pace0,wanted)
     }
     if (action.move) delta.set(0,0,0)
@@ -1150,7 +1168,7 @@ export function createMotor(ctx) {
     heading.copy(intent.lengthSq() > .0025 ? intent : forward).normalize()
 
     action.boundary = boundary(p,heading)
-    const held = !!(input.grip || input.gripDown) && !input.gripUp && !input.dive && !action.boundary
+    const held = ROPE && !!(input.grip || input.gripDown) && !input.gripUp && !input.dive && !action.boundary
     const cast = input.gripDown || (held && !lastGrip)
     // Under a reachable platform, let a forward press climb clear
     // before the held line launches. Keep explicit jumps available.
@@ -1243,7 +1261,7 @@ export function createMotor(ctx) {
     }
     // A jump with nothing underfoot is a rope zip: to a perch ahead if
     // there is one, otherwise a flat burst along the heading.
-    if (tapped && !support && grace <= 0 && !line && !action.anchor && !action.ascent && !action.lip &&
+    if (ROPE && tapped && !support && grace <= 0 && !line && !action.anchor && !action.ascent && !action.lip &&
         !runner.on && leapTime > .22 && eta > .2 && zip.ready()) {
       buffer = 0
       ascent.clear()

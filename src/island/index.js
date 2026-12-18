@@ -42,6 +42,7 @@ import {surfaceOffset} from '../render/offset.js'
 import {paveFinish,PAVE_DECL} from './look/paving.js'
 import {wallFinish} from './look/walls.js'
 import * as course from '../game/routes/manhattan.js'
+import * as mumbaiCourse from '../game/routes/mumbai.js'
 import {choose} from '../game/routes/chosen.js'
 import {loadPlan,needJSON} from './plan.js'
 import {islandTraffic} from './traffic/index.js'
@@ -54,8 +55,11 @@ import {dockPrint} from '../world/river/dock/press.js'
 import {pack} from '../render/pack.js'
 import {pool,hiring} from './pool.js'
 import {asks} from './asks.js'
+import {tiled,mapName,mumbai} from '../map.js'
 
-const path = name => new URL(name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+'island/')
+// The city's tiles sit beside the page, in the folder data/<folder> is
+// copied to (data/island for Manhattan, data/mumbai for Mumbai).
+const path = name => new URL(name,location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+tiled[mapName]+'/')
 
 // Metres around the player within which tiles come in full, and the
 // distance past it at which they are let go. The light setting's far ring
@@ -191,7 +195,18 @@ export async function island(ctx,progress) {
   const began = perf.now()
   // The island's own race, in place of the summit loop, before the race
   // is made.
-  choose(course)
+  choose(mumbai ? mumbaiCourse : course)
+  // Mumbai's map is OpenStreetMap's: its credit stays on screen (ODbL).
+  if (mumbai && typeof document !== 'undefined' && !document.getElementById('osm-credit')) {
+    const a = document.createElement('a')
+    a.id = 'osm-credit'
+    a.href = 'https://www.openstreetmap.org/copyright'
+    a.target = '_blank'
+    a.rel = 'noopener'
+    a.textContent = '© OpenStreetMap contributors'
+    a.style.cssText = 'position:fixed;left:8px;bottom:6px;z-index:5;font:11px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.7);text-decoration:none;text-shadow:0 1px 2px rgba(0,0,0,.6)'
+    document.body.append(a)
+  }
   const {scene,u,camera} = ctx
   // A tile's trim and layers draw only their squares in view (perf/runs.js).
   const runs = runner(ctx.renderer?.getContext(),ctx.split)

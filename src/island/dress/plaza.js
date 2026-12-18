@@ -2,6 +2,8 @@
 // paved by its landmark entry. Here the dresser keeps cars and traffic
 // off it and fills it with people walking both ways, café tables and
 // chairs, carts and post lamps. The cross streets still run through it.
+import {mumbai} from '../../map.js'
+
 const BROADWAY = [[690,-449],[772,-466],[852,-482],[933,-500],[1011,-524],[1089,-545]]
 const CROSS = [773,852,932,1012]
 const HALF = 11
@@ -40,6 +42,7 @@ export const PACKED = {plaza:.85,pavement:1}
 // Whether a point lies on the plaza (within pad metres of its edge), off
 // the cross streets that pass through it.
 export function inPlaza(x,z,pad = 0) {
+  if (mumbai) return false
   if (x < 680 || x > 1100 || z > -430 || z < -565 || crossing(x)) return false
   for (const s of SEGMENTS) {
     const along = (x-s.ax)*s.ux+(z-s.az)*s.uz
@@ -57,6 +60,7 @@ export function crossesPlaza(x0,z0,x1,z1) {
 }
 
 export function dressPlaza(bounds,y,rnd,out,shapes) {
+  if (mumbai) return
   const [x0,z0,x1,z1] = bounds
   const mine = (x,z) => x >= x0 && x < x1 && z >= z0 && z < z1
   for (const s of SEGMENTS) {

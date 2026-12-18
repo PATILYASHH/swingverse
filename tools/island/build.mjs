@@ -28,8 +28,6 @@ const out = resolve(outArg > 0 ? process.argv[outArg+1] : 'data/island')
 const raw = join(root,'raw')
 const read = name => JSON.parse(readFileSync(join(raw,name+'.geojson'),'utf8')).features
 const FT = .3048
-// The landmark at the origin, by its building identification number.
-const ORIGIN_BIN = '1015862'
 const stats = {dropped:{},kept:0}
 const drop = reason => { stats.dropped[reason] = (stats.dropped[reason] || 0)+1 }
 
@@ -38,6 +36,14 @@ const buildingFeatures = read('buildings'), lotFeatures = read('lots'), shore = 
 const parkFeatures = read('parks'), streetFeatures = read('streets')
 const log = JSON.parse(readFileSync(join(raw,'sources.json'),'utf8'))
 console.timeEnd('read')
+// An OpenStreetMap extract (osm.mjs) records the box it covers.
+const osm = Boolean(log.box)
+// The landmark at the origin, by its building identification number: the
+// Empire State Building for New York; for an extract, ISLAND_ORIGIN or its
+// tallest building.
+const tallest = () => buildingFeatures.reduce((a,f) =>
+  Number(f.properties.height_roof) > Number(a.properties.height_roof) ? f : a).properties.bin
+const ORIGIN_BIN = process.env.ISLAND_ORIGIN || (osm ? tallest() : '1015862')
 
 // 1. The frame. Measure the grid on the plane at the landmark, then turn.
 const anchor = buildingFeatures.find(f => f.properties.bin === ORIGIN_BIN)
@@ -193,7 +199,13 @@ const crossing = name => {
   }
   return count ? sum/count : NaN
 }
-const bands = [['Financial District',-Infinity],['Tribeca, SoHo and Chinatown',crossing('CHAMBERS ST')],
+// Eight bands up the island; the runtime reads their order (0 the towers
+// at the tip, 4 the middle, 5 to 7 the far end). An extract is cut into
+// eight equal bands along x, named in ISLAND_BANDS (comma-separated) if set.
+const names = (process.env.ISLAND_BANDS || '').split(',').map(n => n.trim()).filter(Boolean)
+const bands = osm
+  ? Array.from({length:8},(_,k) => ({name:names[k] || 'Band '+(k+1),from:k ? Math.round(x0+(x1-x0)*k/8) : -Infinity}))
+  : [['Financial District',-Infinity],['Tribeca, SoHo and Chinatown',crossing('CHAMBERS ST')],
   ['Village and Lower East Side',crossing('HOUSTON ST')],['Chelsea to Gramercy',crossing('14 ST')],
   ['Midtown',crossing('34 ST')],['Upper East and West Side',crossing('59 ST')],['Harlem',crossing('110 ST')],
   ['Washington Heights and Inwood',crossing('155 ST')]].map(([name,from]) => ({name,from:Math.round(from)}))
@@ -426,19 +438,25 @@ const origin = buildings.find(b => b.flags & 1)
 const index = {
   format:VERSION,tile:TILE,
   frame:{origin:[lon0,lat0],bearing:+(bearing*180/Math.PI).toFixed(3),shift:[+cx.toFixed(3),+cz.toFixed(3)],
-    note:'x up the avenues, z toward the East River, metres; the origin is the centre of the Empire State Building'},
+    note:osm ? 'x along the street grid, metres; the origin is the centre of the extract\'s tallest building'
+      : 'x up the avenues, z toward the East River, metres; the origin is the centre of the Empire State Building'},
   grid:{i0,j0,cols,rows},
   bounds:[x0,z0,x1,z1].map(Math.round),
   origin:{height:+origin.height.toFixed(1),id:origin.id},
   bands,families,
   files:{far:farFile,base:baseFile},
   tiles:entries,
-  sources:sources.map(s => ({dataset:s.title,agency:s.agency,page:log[s.name]?.page,fetched:log[s.name]?.fetched,
+  sources:osm ? Object.values(log).filter(e => e.dataset).map(e => ({dataset:e.dataset,agency:e.agency,page:e.page,fetched:e.fetched,rows:e.rows}))
+    : sources.map(s => ({dataset:s.title,agency:s.agency,page:log[s.name]?.page,fetched:log[s.name]?.fetched,
     rows:log[s.name]?.rows})),
-  terms,
+  terms:osm ? 'https://www.openstreetmap.org/copyright' : terms,
   counts:{buildings:buildings.length,far:far.length,streets:streets.length,parks:parkCount}
 }
 writeFileSync(join(out,'index.json'),JSON.stringify(index))
+// An extract's shoreline for the plan (tools/island/plan.mjs): the land's
+// outer ring, simplified to 4 m, in the frame. New York's is in
+// src/island/water/shore-data.js.
+if (osm) writeFileSync(join(out,'shore.json'),JSON.stringify({ring:Array.from(simplify(island[0],4),v => Math.round(v))}))
 const total = tileBytes+farBytes.length+baseBytes.length+Buffer.byteLength(JSON.stringify(index))
 const kb = n => (n/1024).toFixed(0)+' KB'
 console.log(JSON.stringify({kept:buildings.length,dropped:stats.dropped,tiles:entries.length,

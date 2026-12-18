@@ -24,6 +24,7 @@
     "capture": "vite build --mode capture",
     "island:fetch": "node tools/island/fetch.mjs",
     "island:data": "node tools/island/build.mjs",
+    "mumbai": "node tools/island/mumbai.mjs",
     "edge": "npm run pack && vite build --mode edge",
     "deploy": "npm run edge && npx wrangler@4.173.1 deploy"
   },

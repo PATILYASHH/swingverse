@@ -3,6 +3,7 @@
 // worker asks only which parks are ours (contains).
 import {Q,data} from './data.js'
 import {inside,area,centroid} from '../polygon.js'
+import {mumbai} from '../../map.js'
 
 const decode = list => {
   const out = new Float32Array(list.length)
@@ -65,6 +66,8 @@ function lawnLoop(central) {
 let cache = null
 export function parks() {
   if (cache) return cache
+  // Mumbai's parks are the data's own lawns: none drawn here.
+  if (mumbai) return cache = {list:[],central:null,arch:data.arch}
   const list = data.parks.map((p,k) => {
     const rings = p.rings.map(decode)
     return {index:k,name:p.name,acres:p.acres,rings,box:bounds(rings[0]),area:Math.abs(area(rings[0])),
