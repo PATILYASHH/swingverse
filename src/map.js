@@ -23,7 +23,8 @@ const fragment = () => typeof location === 'undefined' ? '' : location.hash
 const course = /^#c=1([msb])\./
 export const linkedMap = (hash=fragment()) => ({m:'manhattan',s:'sunset',b:'mumbai'})[course.exec(hash)?.[1]] ?? null
 // A new player's city.
-const first = () => typeof location === 'undefined' ? 'manhattan' : 'mumbai'
+// Mumbai becomes the default once its map data is in data/mumbai.
+const first = () => 'manhattan'
 
 // A worker of the island is named for its city when the page starts it
 // (island/pool.js), and the tools under tools/island name theirs in

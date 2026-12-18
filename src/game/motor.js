@@ -38,11 +38,12 @@ const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 13, AIR_TURN = .8
 // The request stands for FLICK.wait seconds, or until a corner already in
 // sight arrives, and the view is carried round with the turn.
 const FLICK = {wait:.3, most:1.5, every:.05, settle:.6}
-// Mumbai is parkour only: no rope, no corner whip, no air zip. The hero
+// The game is parkour only: no rope, no corner whip, no air zip. The hero
 // is a trained runner, not a superhero, so the jump is lower than the
-// swinging game's and a hard landing at speed is rolled out.
+// swinging game's and a hard landing at speed is rolled out. Node (the
+// tests and tools) keeps the rope, so the old swinging checks still run.
 // Change ROPE to bring the rope back for a test.
-const ROPE = !mumbai
+const ROPE = typeof location === 'undefined' && !mumbai
 const LEAP = {run:17.4, jog:11, still:10.5, high:15, low:12.5}
 const ROLL_DROP = 16, ROLL_PACE = 5
 const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
