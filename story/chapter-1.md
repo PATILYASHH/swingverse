@@ -13,12 +13,26 @@ The chapter ends on {FRIEND}'s line: "Bro, are we actually doing this?"
 
 ## Scene 1: A normal day
 
-**Where:** Government Law College, Churchgate. Late afternoon.
+**Where:** Government Law College, Churchgate. Early afternoon, lectures done.
 **Player does:** Free walk out of the college gate. A short tutorial on moving,
-running and talking to people. A text from {FRIEND} pops up.
+running and talking to people. His phone rings: {FRIEND}. The call stays on
+while he walks, so the player learns the controls while the two of them argue
+about lunch.
 
-> **{FRIEND} (text):** Bhai, dinner on you today. I fixed your laptop again.
-> **{HERO} (text):** Coming. Walking back.
+> **{FRIEND} (on the phone):** Bhai, lunch. What are we doing?
+> **{HERO}:** Cook something? There's rice and some dal left.
+> **{FRIEND}:** That dal is from Monday. I'm not risking it.
+> **{HERO}:** Then maggi.
+> **{FRIEND}:** Maggi again? We had maggi for dinner yesterday. Let's just order.
+> **{HERO}:** Order with what money? Month end, bro.
+> **{FRIEND}:** I have a coupon. Fifty off. Biryani?
+> **{HERO}:** Fifty off on a three hundred biryani is still two fifty.
+> **{FRIEND}:** Okay, okay. You pick up eggs and bread on the way, I'll make bhurji.
+> **{HERO}:** Deal. And you're washing the pan this time.
+> **{FRIEND}:** I fixed your laptop last week, I'm washing nothing.
+
+**Player does (optional):** A small shop on the way sells eggs and pav. Buying
+them is a tiny first errand. Skipping it is fine, {FRIEND} just complains later.
 
 **Goal:** Walk home by road. A route marker shows the way through the lanes
 behind Marine Drive.
@@ -31,6 +45,12 @@ behind Marine Drive.
 **Player does:** Walks past it. A crack runs down the wall, plaster falls, and
 the building comes down in front of him. The camera shakes and the screen goes
 grey with dust. No control for a few seconds.
+
+The call is still on. {FRIEND} hears the crash through the phone.
+
+> **{FRIEND}:** What was that? Hello? Bhai? Hello?
+
+{HERO} doesn't answer. The phone hangs at his side.
 
 Students lived in that building. Some are pulled out hurt, and some don't make
 it. (Shown without gore: dust, sirens, people crying, a dropped college bag.)
