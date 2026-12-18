@@ -1091,8 +1091,12 @@ export async function island(ctx,progress) {
   }
   // A collider joins the coarse grid shared by all tiles: x,y,z,w,h,d,yaw,r
   // (a building's, unless it names its own tag and grip).
+  // A negative r is a ramp's slope (a stair's flight, build.js): a step
+  // underfoot, not a wall to climb.
   function admit(owner,c) {
-    const raw = {x:c[0],y:c[1],z:c[2],w:c[3],h:c[4],d:c[5],yaw:c[6] || 0,r:c[7] || 0,slope:c[8] || 0,tag:c.tag ?? 'building',grip:c.grip ?? true,roof:true}
+    const ramp = c[7] < 0
+    const raw = {x:c[0],y:c[1],z:c[2],w:c[3],h:c[4],d:c[5],yaw:c[6] || 0,r:ramp ? 0 : c[7] || 0,slope:ramp ? -c[7] : c[8] || 0,
+      tag:ramp ? 'step' : c.tag ?? 'building',grip:ramp ? false : c.grip ?? true,roof:!ramp}
     const shape = prepare({},raw,nextId++,false)
     owner.shapes.push(shape)
     const i0 = Math.floor(shape.minX/CELL), i1 = Math.floor(shape.maxX/CELL)
